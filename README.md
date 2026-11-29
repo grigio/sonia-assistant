@@ -155,7 +155,6 @@ bun run runtime-check                   # 6. verify everything answers
 ```bash
 bun run start              # ALL the backends: three audio.cpp servers + the harness → http://127.0.0.1:8095/ (no Chromium)
 bun run webui              # …same backends, but opens the embedded Chromium UI (reuses an already-running harness)
-bun run gtk4               # the native GTK4 app — client only, the backends must already be up (bun run start)
 bun run stop               # …plus the audio servers
 bun run start --cli        # terminal through PipeWire mic/speaker
 bun run start --text       # typed input
@@ -187,8 +186,7 @@ scripts/echo-cancel.sh on|off           # …or by hand, for this session only
 The unit is machine-local (it ExecStarts this checkout's `echo-cancel.sh`), and the
 module lives in your user PipeWire — it is gone after a reboot unless the unit is
 enabled. Headphones need none of this. Clients pick the devices up with
-`MIC_TARGET=fd_ec_source`, `SPK_TARGET=fd_ec_sink`, `SONIA_AEC=1`; the GTK client
-reads them from `~/.config/sonia-gtk4/env`.
+`MIC_TARGET=fd_ec_source`, `SPK_TARGET=fd_ec_sink`, `SONIA_AEC=1`.
 
 When the canceller still leaks (a phone at high volume), the **echo guard** is the second
 line: an utterance that began while Sonia was audible, or `ECHO_TAIL_MS` (1500) after she
@@ -207,7 +205,7 @@ bun run status            # what is running + are llama-server/ASR/TTS/turn/harn
 bun run status --ui       # …+ the browser-UI suite (headless Chromium)
 bun run runtime-check     # the endpoint probe alone (the second half of `status`)
 scripts/ui-test.sh        # the browser-UI suite alone (the `--ui` part)
-bun run release 0.3.0     # bump package.json ×2 + PKGBUILD together (see CONTRIBUTING.md)
+bun run release 0.3.0     # bump package.json (see CONTRIBUTING.md)
 ```
 
 CI (`.github/workflows/ci.yml`) is hermetic: llama-server and the audio.cpp servers are

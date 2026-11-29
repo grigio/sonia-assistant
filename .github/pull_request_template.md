@@ -13,7 +13,6 @@
 - [ ] `bun run typecheck`
 - [ ] `bun run lint`
 - [ ] `bun run test` (unit; add `bun run test:all` for the WebSocket suite)
-- [ ] the GTK4 client still type-checks: `cd sonia-gtk4 && bun install && ../node_modules/.bin/tsc -p tsconfig.json`
 - [ ] manual check (describe it below — voice/UI changes need one)
 
 <!-- Anything not covered above: the command you ran, the env, what you saw. -->

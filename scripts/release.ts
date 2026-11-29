@@ -1,14 +1,10 @@
 #!/usr/bin/env bun
 /**
- * `bun run release <version>` — bump the version everywhere it lives, so it can never
- * drift across the three files that carry it by hand:
+ * `bun run release <version>` — bump the version in package.json, the only file that
+ * carries it by hand (the harness UI stamps it into the page at startup).
  *
- *   package.json                    the app (and the harness UI's stamp)
- *   sonia-gtk4/package.json         the native client
- *   sonia-gtk4/packaging/PKGBUILD   the Arch package (`pkgver`; `pkgrel` resets to 1)
- *
- * The tags and the release itself are still the maintainer's job — this only edits the
- * files, and `tests/unit/version-sync.test.ts` is what fails on CI if one is ever missed.
+ * The tag and the release itself are still the maintainer's job — this only edits the
+ * file, and `tests/unit/version.test.ts` guards the version's shape on CI.
  *
  *   bun run release 0.3.0
  */
@@ -35,27 +31,10 @@ function bump(file: string, re: RegExp, replacer: (before: string) => string): s
 }
 
 const jsonVer = /"version"\s*:\s*"([^"]+)"/;
-const pkgbuildVer = /^pkgver=(.*)$/m;
-const pkgbuildRel = /^pkgrel=(.*)$/m;
 
 const changes: [string, string, string][] = [
   ["package.json", bump("package.json", jsonVer, () => `"version": "${raw}"`), raw],
-  [
-    "sonia-gtk4/package.json",
-    bump("sonia-gtk4/package.json", jsonVer, () => `"version": "${raw}"`),
-    raw,
-  ],
-  [
-    "sonia-gtk4/packaging/PKGBUILD",
-    bump("sonia-gtk4/packaging/PKGBUILD", pkgbuildVer, () => `pkgver=${raw}`),
-    raw,
-  ],
 ];
-
-// A version bump is a new package revision: pkgrel goes back to 1, or a bumped pkgver
-// would ship `sonia-gtk4-<new>-2` for no reason.
-const relBefore = bump("sonia-gtk4/packaging/PKGBUILD", pkgbuildRel, () => "pkgrel=1");
-changes.push(["sonia-gtk4/packaging/PKGBUILD", relBefore, "1"]);
 
 for (const [file, before, after] of changes) {
   console.log(`${file}: ${before} → ${after}`);

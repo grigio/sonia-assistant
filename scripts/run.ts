@@ -8,8 +8,6 @@
  *                                 — if a harness is already listening (a `bun run start` in
  *                                 another terminal) it is reused, no second one is started
  *   bun run start --browser       same as `bun run webui`
- *   bun run gtk4                  the native GTK4 client — backends must already be running
- *                                 (`bun run start` in another terminal)
  *   bun run start --host 0.0.0.0  pass any cli.ts flag straight through
  *   bun run start --cli           terminal mode through the default PipeWire mic/speaker
  *   bun run start --text          type instead of speaking

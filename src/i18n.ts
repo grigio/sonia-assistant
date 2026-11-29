@@ -293,12 +293,11 @@ const en: Record<keyof typeof it, string> = {
 
 const CATALOG: Record<Locale, Record<keyof typeof it, string>> = { it, en };
 
-// ── UI strings (the page + the GTK client) ─────────────────────────────────────
+// ── UI strings ─────────────────────────────────────────────────────────────────
 // The strings the *interface chrome* is made of (header, settings drawer, buttons,
-// state words…) — what static/index.html used to carry as its own `UI_STRINGS`, with
-// the `sonia-gtk4/i18n.ts` copy on top. One file now owns them: the server stamps them
-// into the page at `GET /` (`uiStringsJson()` → the `__UI_STRINGS__` placeholder, just
-// like `__LOCALE__`), and `sonia-gtk4/i18n.ts` imports them for its own controls.
+// state words…) — what static/index.html used to carry as its own `UI_STRINGS`. One
+// file now owns them: the server stamps them into the page at `GET /` (`uiStringsJson()`
+// → the `__UI_STRINGS__` placeholder, just like `__LOCALE__`).
 // Same rule as the server's table: `it` is the source, `en` is typed against it, so a
 // key may never exist in one language and not the other.
 
@@ -324,7 +323,6 @@ const uiIt = {
   "model.api.title": "Modello LLM (llama-server)",
   "model.pi.title": "Modello di pi — elenco da `pi --list-models` (PI_MODEL)",
   "model.aria": "Modello LLM — scrivi una parte del nome per filtrare l'elenco",
-  // gtk-only (the model popover there shows its own counts)
   "model.pop.title": "{n} modelli disponibili",
   "model.pop.matches": "modelli su {n}",
   "model.filter.head": "🔍 «{q}» · {n} di {total}",
@@ -555,7 +553,7 @@ const uiEn: Record<keyof typeof uiIt, string> = {
   "audio.loopNone": "AEC loopback unavailable",
 };
 
-/** The one catalogue the page and the GTK client draw from (stamped in / imported). */
+/** The one catalogue the page draws from (stamped in at `GET /`). */
 export const UI_STRINGS: Record<Locale, Record<keyof typeof uiIt, string>> = {
   it: uiIt,
   en: uiEn,

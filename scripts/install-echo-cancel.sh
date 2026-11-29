@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # install-echo-cancel.sh — make the PipeWire echo canceller survive a reboot.
 #
-# The GTK client (and the CLI mode) need fd_ec_source / fd_ec_sink to work on
+# The CLI mode needs fd_ec_source / fd_ec_sink to work on
 # laptop speakers: without them the assistant hears its own voice through the mic
 # and cuts itself off mid-sentence. `module-echo-cancel` is loaded into the
 # *user's* PipeWire, so it is gone after every reboot and has to be reloaded at
@@ -65,4 +65,4 @@ echo "installed and started $UNIT_NAME"
 systemctl --user --no-pager status "$UNIT_NAME" | head -n 6
 echo
 echo "Clients pick it up with:  MIC_TARGET=fd_ec_source SPK_TARGET=fd_ec_sink SONIA_AEC=1"
-echo "(already set in ~/.config/sonia-gtk4/env by the GTK client install)"
+echo "(set them in .env or export them in your shell)"

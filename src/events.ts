@@ -74,8 +74,8 @@ export type HelloConfig = {
 
 /**
  * Every `ServerEvent.type`, in one runtime list. The union below is the source of truth
- * for types; this constant is for the test that checks *both* front-ends (`static/index.html`
- * and `sonia-gtk4/app.ts`) have a `case` for each one — an event nobody renders is a
+ * for types; this constant is for the test that checks the web front-end
+ * (`static/index.html`) has a `case` for each one — an event nobody renders is a
  * silent regression, and a `case` for an event nobody sends is dead code.
  */
 export const SERVER_EVENT_TYPES = [

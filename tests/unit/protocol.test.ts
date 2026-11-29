@@ -43,11 +43,8 @@ describe("the /ws event protocol", () => {
     expect(listed.sort()).toEqual(unionTypes());
   });
 
-  test.each([
-    ["web", "static/index.html"],
-    ["gtk4", "sonia-gtk4/app.ts"],
-  ])("the %s client handles every event and nothing else", (_name, file) => {
-    const handled = clientCases(file);
+  test("the web client handles every event and nothing else", () => {
+    const handled = clientCases("static/index.html");
     const listed: string[] = [...SERVER_EVENT_TYPES];
     expect(handled).toEqual(listed.sort());
   });

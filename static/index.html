@@ -460,8 +460,8 @@ const $ = (id) => document.getElementById(id);
 // in <html lang>: pick `it` or `en` and the whole UI follows. Every visible string lives
 // in UI_STRINGS — the static markup is filled from it by applyLocale() (that is what the
 // data-i18n* attributes are), the running code asks t() / tf().
-// The catalogue itself lives in src/i18n.ts (the single source, also imported by the
-// GTK client): the server stamps it in on that marker line right below (uiStringsJson()),
+// The catalogue itself lives in src/i18n.ts (the single source): the server stamps it in
+// on that marker line right below (uiStringsJson()),
 // because this page runs before the socket exists, so it cannot fetch those strings on
 // its own. Never write the marker's own name anywhere above that line: the stamp is a
 // text substitution and would burn itself on a comment first, leaving the code broken.

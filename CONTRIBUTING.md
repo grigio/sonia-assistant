@@ -37,12 +37,6 @@ bun run test           # unit suite (pretest = typecheck)
 bun run test:all       # + the WebSocket suite (needs models/silero)
 ```
 
-The native client has its own `tsconfig` and deps:
-
-```bash
-cd sonia-gtk4 && bun install && ../node_modules/.bin/tsc -p tsconfig.json
-```
-
 CI also fetches the Silero VAD (2.3 MB) for the WS suite; the full ~3.3 GiB model plan is
 an opt-in job (`WITH_MODELS=true` repo variable).
 
@@ -75,22 +69,19 @@ Anything touching the browser UI has a suite too: `scripts/ui-test.sh` (headless
 ## Commits and releases
 
 Commits follow **[Conventional Commits](https://www.conventionalcommits.org/)**
-(`feat:`, `fix:`, `perf:`, `docs:`, `chore:`, …; scopes like `feat(gtk4):` are fine). The
-release notes on each tag are generated from the commit range, so the prefix and the
-subject matter.
+(`feat:`, `fix:`, `perf:`, `docs:`, `chore:`, …; scopes like `feat(ui):` are fine). Keep the
+prefix and subject meaningful — they are what a release note will summarize.
 
 To cut a release:
 
 ```bash
-bun run release 0.3.0     # bumps package.json, sonia-gtk4/package.json and the PKGBUILD
+bun run release 0.3.0     # bumps package.json
 git commit -am "release: v0.3.0"
 git tag v0.3.0
 git push && git push --tags
 ```
 
-`tests/unit/version-sync.test.ts` fails if those three files ever disagree. Pushing a tag
-triggers the `pkg-arch` job, which builds the Arch package and attaches it to the GitHub
-release.
+`tests/unit/version.test.ts` guards the version's shape.
 
 ## Licensing
 

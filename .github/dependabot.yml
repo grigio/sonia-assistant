@@ -14,15 +14,6 @@ updates:
       dev-dependencies:
         dependency-type: development
 
-  # The native client has its own package.json (and its own bun.lock).
-  - package-ecosystem: bun
-    directory: /sonia-gtk4
-    schedule:
-      interval: weekly
-    open-pull-requests-limit: 5
-    commit-message:
-      prefix: "chore(gtk4-deps)"
-
   - package-ecosystem: github-actions
     directory: /
     schedule:
