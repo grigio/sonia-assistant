@@ -1208,6 +1208,7 @@ function connect() {
         setState(ev.state);
         if (ev.context) onContext(ev.context);   // la barra è giusta già dal primo frame
         break;
+      case "config_changed": if (typeof ev.thinking === "boolean") $("thinkChk").checked = ev.thinking; break;
       case "state": setState(ev.state); break;
       case "partial": $("partial").textContent = ev.text ? "🎤 " + ev.text : ""; break;
       case "user": $("partial").textContent = ""; botBubble = null; thinkBlock = null;

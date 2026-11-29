@@ -18,7 +18,7 @@ import {
 } from "../clients/llm";
 import { type ToolPayload, toolEnd, toolStart } from "../clients/toolcards";
 import { ToolMarkupFilter } from "../clients/toolmarkup";
-import type { Config } from "../config";
+import { type Config, modelNeedsThinking } from "../config";
 import { type ContextState, estimateCharsPerToken, historyBudget } from "../context";
 import type { HistoryMessage, ServerEvent, StateName, TaskInfo } from "../events";
 import { healthUrl, llmHealthUrl, probeAll, type Target } from "../health";
@@ -357,6 +357,9 @@ export class Assistant {
     this.startedAtMs = Date.now();
     this.logger.verbose = this.cfg.debug;
     this.llm = new LLM(this.cfg);
+    // a reasoning model is useless with thinking off — apply the name rule to the
+    // startup model too, not just to later switches from the dropdown
+    this.autoThinkingFor(this.cfg.llmViaPi ? this.cfg.piModel : this.cfg.llmModel);
     this.restoreChat(); // the conversation of the previous run, ids and all
     this.applySavedVoice(); // the voice picked in the drawer last time, if the pack has it
     this.tts = new TTS(this.cfg.ttsUrl, this.cfg.ttsModel, this.cfg.ttsVoice);
@@ -613,6 +616,19 @@ export class Assistant {
 
   // ── model switching ──
 
+  /**
+   * Some models need reasoning on or their answers are empty. `/v1/models` has no
+   * capability flag, so the model name is the signal (LLM_THINKING_MODELS). Turning
+   * thinking on for a model that does not need it is never undone here — that would
+   * silently override a choice the user made in the drawer.
+   */
+  private autoThinkingFor(model: string): void {
+    if (!modelNeedsThinking(this.cfg, model) || !this.cfg.llmDisableThinking) return;
+    this.cfg.llmDisableThinking = false;
+    this.log(`💭 reasoning enabled automatically for ${model}`);
+    this.emit({ type: "config_changed", thinking: true });
+  }
+
   async switchModel(model: string): Promise<void> {
     const cfg = this.cfg;
     const usePi = cfg.llmViaPi;
@@ -621,6 +637,7 @@ export class Assistant {
     if (this.resp) this.cancelResponse(true);
     if (usePi) cfg.piModel = model;
     else cfg.llmModel = model;
+    this.autoThinkingFor(model);
     this.log(`🔁 switching LLM ${old} → ${model} (loading…)`);
     this.emit({ type: "model_loading", model });
     this.setState("thinking");

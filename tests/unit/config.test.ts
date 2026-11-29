@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { Config, clampNumeric, PI_DEFAULT_MODEL } from "../../src/config";
+import { Config, clampNumeric, modelNeedsThinking, PI_DEFAULT_MODEL } from "../../src/config";
 
 const KEYS = [
   "LLM_MAX_TOKENS",
@@ -123,5 +123,20 @@ describe("clampNumeric", () => {
     expect(clampNumeric("echoTailMs", -10, log)).toBe(0);
     expect(clampNumeric("unknownKnob", -42, log)).toBe(-42); // no rule → untouched
     expect(warnings).toHaveLength(3);
+  });
+});
+
+describe("modelNeedsThinking", () => {
+  test("matches the default reasoning markers, case-insensitively", () => {
+    const cfg = Config.fromEnv();
+    expect(modelNeedsThinking(cfg, "Mellum2.1-12B-A2.5B-Thinking-Q4_K_M")).toBe(true);
+    expect(modelNeedsThinking(cfg, "Qwen3.8-27B-thinkingcap-abliterated-mtp-Q4_K_M")).toBe(true);
+    expect(modelNeedsThinking(cfg, "Qwen3.5-4B-MTP-Q4_K_M")).toBe(false);
+  });
+
+  test("an empty pattern list matches nothing", () => {
+    const cfg = Config.fromEnv();
+    cfg.llmThinkingModels = "";
+    expect(modelNeedsThinking(cfg, "anything-Thinking")).toBe(false);
   });
 });

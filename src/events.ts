@@ -80,6 +80,7 @@ export type HelloConfig = {
  */
 export const SERVER_EVENT_TYPES = [
   "hello",
+  "config_changed",
   "state",
   "partial",
   "user",
@@ -131,6 +132,8 @@ export type ServerEvent =
       skills_dir: string;
       skills: SkillInfo[];
     }
+  /** A setting changed on the server (e.g. reasoning auto-enabled by a model switch). */
+  | { type: "config_changed"; thinking?: boolean }
   | { type: "state"; state: StateName }
   | { type: "partial"; text: string }
   /** `id` = the checkpoint of the history line this text became (none if it never did,

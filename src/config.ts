@@ -112,6 +112,17 @@ export function clampNumeric(
   return out;
 }
 
+/** Does this model's name mark it as one that needs reasoning? See llmThinkingModels. */
+export function modelNeedsThinking(cfg: Config, model: string): boolean {
+  const id = model.trim().toLowerCase();
+  if (!id) return false;
+  return cfg.llmThinkingModels
+    .split(",")
+    .map((p) => p.trim().toLowerCase())
+    .filter(Boolean)
+    .some((p) => id.includes(p));
+}
+
 type Default = string | number | boolean;
 
 /** The spellings a boolean env var accepts — anything else is a typo, not a value. */
@@ -165,6 +176,13 @@ export class Config {
   /** Token headroom added to LLM_MAX_TOKENS while thinking is on: reasoning and answer
    *  share one budget, so the plain 400-token cap would be eaten by the thinking alone. */
   llmReasoningBudget = 1536;
+  /**
+   * Model-name patterns (comma separated, case-insensitive substrings) of models whose
+   * answers need reasoning. `/v1/models` carries no capability flag — only ids — so the
+   * name is the available signal; add your own ids here if a model needs thinking but its
+   * name does not say so. Selecting a matching model enables thinking automatically.
+   */
+  llmThinkingModels = "thinking,reasoning";
   /** n_ctx of the LLM, for the header's context bar. 0 = read it from the model list
    *  (`/v1/models`, `pi --list-models`); set it when neither endpoint reports one. */
   llmContextWindow = 0;
