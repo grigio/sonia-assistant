@@ -7,7 +7,7 @@ import { spawnSync } from "node:child_process";
  * the "Why compile" note in README.md; fetching source, not a release asset, is the point).
  *
  *   bun run fetch-and-compile-audio.cpp               clone/update `vendor/audio.cpp` to the verified tag and build it
- *   bun run fetch-and-compile-audio.cpp --tag v0.9.1  … pin another release (explicit, but unverified)
+ *   bun run fetch-and-compile-audio.cpp --tag v0.9.6  … pin another release (explicit, but unverified)
  *   bun run fetch-and-compile-audio.cpp --latest      … use the newest release (mutable: no commit pin)
  *   bun run fetch-and-compile-audio.cpp -h | --help
  *
@@ -35,8 +35,8 @@ import path from "node:path";
 const ROOT = path.resolve(import.meta.dir, "..");
 const REPO = "https://github.com/0xShug0/audio.cpp";
 /** The release this repo is built and tested against, and the commit it must resolve to. */
-const PINNED_TAG = "v0.9.2";
-const PINNED_COMMIT = "0097d365a00b52a6991ad7618f0a04e8d2935e47";
+const PINNED_TAG = "v0.9.7";
+const PINNED_COMMIT = "b913f2e4cfc731eb97712af5545d80f3dbd68cad";
 const VENDOR = path.join(ROOT, "vendor", "audio.cpp");
 const BUILD = path.join(VENDOR, "build");
 const BIN = path.join(BUILD, "bin", "audiocpp_server");

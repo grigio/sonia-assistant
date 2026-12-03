@@ -36,9 +36,9 @@ import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import WebSocket from "ws";
-import { pcm16ToWavBytes } from "../src/audio/wav";
-import { Config } from "../src/config";
-import { WebApp } from "../src/web";
+import { pcm16ToWavBytes } from "../../src/audio/wav";
+import { Config } from "../../src/config";
+import { WebApp } from "../../src/web";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -501,6 +501,9 @@ describe("a second window", () => {
     const from = f.events.mark();
 
     const second = new WebSocket(`ws://127.0.0.1:${f.port}/ws`);
+    // Attach before the handshake: the harness sends `hello` the moment it upgrades,
+    // which can be before the awaits below finish. The collector buffers early messages.
+    const secondEvents = collector(second);
     await new Promise<void>((resolve, reject) => {
       second.once("open", () => resolve());
       second.once("error", reject);
@@ -514,13 +517,7 @@ describe("a second window", () => {
     expect(f.ws.readyState).toBe(WebSocket.CLOSED);
 
     // the new window is the live one: it got its own hello
-    const hello = await new Promise<AnyEvent>((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error("no hello for the second window")), 8000);
-      second.once("message", (d) => {
-        clearTimeout(timer);
-        resolve(JSON.parse(String(d)) as AnyEvent);
-      });
-    });
+    const hello = await secondEvents.wait("hello", 0, 8000);
     expect(hello.type).toBe("hello");
     second.close();
   }, 15_000);

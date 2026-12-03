@@ -1,6 +1,6 @@
 # Type check + lint + the hermetic suites on every push/PR.
 #
-# `tests/unit` and `tests/ws-skills.test.ts` are self-contained: llama-server and the three
+# `tests/unit` and `tests/e2e/ws-skills.test.ts` are self-contained: llama-server and the three
 # audio.cpp servers are mocked and the state lives in temp dirs. The only real file either
 # reads is `models/silero/silero_vad.onnx` (2.3 MB), fetched with `--only vad` below — the
 # ~3.3 GiB of speech models are a separate, opt-in job (`models`).
@@ -43,7 +43,7 @@ jobs:
         run: bun test tests/unit
 
       - name: WebSocket suite (mocked llama-server + audio.cpp)
-        run: bun test tests/ws-skills.test.ts
+        run: bun test tests/e2e/ws-skills.test.ts
 
   # Fetches the full ~3.3 GiB model plan (so a moved/broken mirror is caught here, not on
   # someone's machine) and re-runs the whole suite with the real files present. Opt in with
@@ -67,7 +67,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: models
-          key: speech-models-${{ hashFiles('scripts/models-download.ts') }}
+          key: speech-models-${{ hashFiles('scripts/setup/models-download.ts') }}
 
       - name: Fetch the speech models (~3.3 GiB, resumable)
         run: bun run models-download

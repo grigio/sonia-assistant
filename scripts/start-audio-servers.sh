@@ -7,7 +7,7 @@
 # The LLM is NOT started here: the harness uses the already-running llama-server (:8080).
 #
 # Build prereq: audio.cpp is vendored at vendor/audio.cpp in this repo and must be built:
-#   bun run fetch-and-compile-audio.cpp      (fetches the latest release + compiles it)
+#   bun run fetch-and-compile-audio.cpp      (fetches the pinned release + compiles it)
 #   …or by hand: cmake -S vendor/audio.cpp -B vendor/audio.cpp/build -G Ninja \
 #         -DCMAKE_BUILD_TYPE=Release -DENGINE_ENABLE_VULKAN=ON \
 #         && cmake --build vendor/audio.cpp/build --target audiocpp_server

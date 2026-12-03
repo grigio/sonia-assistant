@@ -61,7 +61,7 @@ an opt-in job (`WITH_MODELS=true` repo variable).
 `bun test tests/unit` is hermetic: `llama-server` and the `audio.cpp` servers are mocked,
 state lives in temp dirs, and the only real file read is the Silero VAD. Add a unit test
 next to the module you change; the WebSocket contract (browser ↔ harness) is pinned in
-`tests/ws-skills.test.ts` via `startApp()`, which gives each `describe` its own app.
+`tests/e2e/ws-skills.test.ts` via `startApp()`, which gives each `describe` its own app.
 
 Anything touching the browser UI has a suite too: `scripts/ui-test.sh` (headless Chromium
 + a throwaway harness).

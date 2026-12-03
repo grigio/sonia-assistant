@@ -1,13 +1,13 @@
 /**
  * CDP tests for the browser front-end (headless Chromium + DevTools protocol).
  *
- *   bun run tests/ui.ts check    settings drawer, pi toggle, model list, header badge
- *   bun run tests/ui.ts reasoning  💭 the collapsed reasoning block (one per turn)
- *   bun run tests/ui.ts tool     a real pi tool call → collapsed card
- *   bun run tests/ui.ts model    switch pi's model away and back (RAM-safe 4B)
- *   bun run tests/ui.ts smoke    command cards + a real turn end-to-end
- *   bun run tests/ui.ts rewind   ⟲ a checkpoint cuts the chat here *and* the history there
- *   bun run tests/ui.ts all      everything, in that order (default)
+ *   bun run tests/e2e/ui.ts check    settings drawer, pi toggle, model list, header badge
+ *   bun run tests/e2e/ui.ts reasoning  💭 the collapsed reasoning block (one per turn)
+ *   bun run tests/e2e/ui.ts tool     a real pi tool call → collapsed card
+ *   bun run tests/e2e/ui.ts model    switch pi's model away and back (RAM-safe 4B)
+ *   bun run tests/e2e/ui.ts smoke    command cards + a real turn end-to-end
+ *   bun run tests/e2e/ui.ts rewind   ⟲ a checkpoint cuts the chat here *and* the history there
+ *   bun run tests/e2e/ui.ts all      everything, in that order (default)
  *
  *   --url http://127.0.0.1:8097/   which harness to drive
  *   --cdp http://127.0.0.1:9222    where Chromium's DevTools port listens
@@ -829,7 +829,11 @@ async function testReasoning(c: Ctx): Promise<void> {
   c.check(s.open === false, "…collapsed by default");
   c.check(s.busy === true, "…and blinking while it grows");
   c.check(s.body === "L utente chiede 17 per 23: rispondo 391.", "the deltas stream into the body");
-  c.check(/\u00b7 \d+ car/.test(String(s.cnt)), `the summary counts the characters (${s.cnt})`);
+  // LOCALE is configurable (.env): Italian says "car", English "chars".
+  c.check(
+    /\u00b7 \d+ (?:car|chars)\b/.test(String(s.cnt)),
+    `the summary counts the characters (${s.cnt})`,
+  );
   c.check(
     String(s.peek).startsWith("L utente chiede"),
     "the collapsed line previews the beginning of the reasoning",

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ui-test.sh — run the browser-UI test-suite (tests/ui.ts) safely:
+# ui-test.sh — run the browser-UI test-suite (tests/e2e/ui.ts) safely:
 #   * a throwaway harness on a spare port, so the window you are actually using keeps
 #     its WebSocket, its config and its model untouched;
 #   * a dedicated headless Chromium with its own profile — never your app window.
@@ -89,7 +89,7 @@ tests=("$@")
 ((${#tests[@]})) || tests=(all)
 info "running: ${tests[*]}"
 set +e
-bun run tests/ui.ts --url "$URL" --cdp "http://127.0.0.1:$CDP_PORT" "${tests[@]}"
+bun run tests/e2e/ui.ts --url "$URL" --cdp "http://127.0.0.1:$CDP_PORT" "${tests[@]}"
 rc=$?
 set -e
 exit "$rc"

@@ -3,8 +3,8 @@ import fs from "node:fs";
 import path from "node:path";
 
 const ROOT = path.resolve(import.meta.dir, "../..");
-const MANIFEST = path.join(ROOT, "scripts/models-manifest.json");
-const SCRIPT = path.join(ROOT, "scripts/models-download.ts");
+const MANIFEST = path.join(ROOT, "scripts/setup/models-manifest.json");
+const SCRIPT = path.join(ROOT, "scripts/setup/models-download.ts");
 
 type Entry = { size: number; sha256: string };
 

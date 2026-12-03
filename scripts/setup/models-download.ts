@@ -33,7 +33,7 @@ import { once } from "node:events";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { Config, ROOT, TTS_LANGS } from "../src/config";
+import { Config, ROOT, TTS_LANGS } from "../../src/config";
 
 /**
  * Everything is fetched from an immutable revision and checked against
@@ -202,7 +202,7 @@ function plan(cfg: Config): { files: ModelFile[]; skipped: Skip[]; modelsDir: st
   if (cfg.asrModel !== "voxtral") {
     skip(
       "asr",
-      `ASR_MODEL=${cfg.asrModel} — no download source known for it (add one in scripts/models-download.ts)`,
+      `ASR_MODEL=${cfg.asrModel} — no download source known for it (add one in scripts/setup/models-download.ts)`,
     );
   } else if (ASR_PRECISIONS.includes(asrPrecision)) {
     add(
@@ -227,7 +227,7 @@ function plan(cfg: Config): { files: ModelFile[]; skipped: Skip[]; modelsDir: st
   if (cfg.ttsModel !== "pocket-it") {
     skip(
       "tts",
-      `TTS_MODEL=${cfg.ttsModel} — no download source known for it (add one in scripts/models-download.ts)`,
+      `TTS_MODEL=${cfg.ttsModel} — no download source known for it (add one in scripts/setup/models-download.ts)`,
     );
   } else if (!TTS_LANGS.some((l) => l === lang)) {
     skip(
@@ -284,7 +284,7 @@ function plan(cfg: Config): { files: ModelFile[]; skipped: Skip[]; modelsDir: st
   } else {
     skip(
       "turn",
-      `TURN_MODEL=${cfg.turnModel} — no download source known for it (add one in scripts/models-download.ts)`,
+      `TURN_MODEL=${cfg.turnModel} — no download source known for it (add one in scripts/setup/models-download.ts)`,
     );
   }
 

@@ -275,7 +275,7 @@ terms** — none GPL, none re-licensed by this project:
 
 | Component | Where it lives | License |
 |---|---|---|
-| [`audio.cpp`](https://github.com/0xShug0/audio.cpp) (ASR/TTS/turn/VAD servers) | `vendor/`, fetched by `scripts/fetch-and-compile-audio-cpp.ts` | Apache-2.0 |
+| [`audio.cpp`](https://github.com/0xShug0/audio.cpp) (ASR/TTS/turn/VAD servers) | `vendor/`, fetched by `scripts/setup/fetch-and-compile-audio-cpp.ts` | Apache-2.0 |
 | [`llama-server`](https://github.com/ggml-org/llama.cpp) (main LLM leg) | external, you run it yourself | MIT |
 | `onnxruntime-node`, `ws` (runtime deps) | `node_modules/` | MIT |
 | `typescript`, `@types/*`, dev deps | `node_modules/` | Apache-2.0, MIT, ISC, BSD-3-Clause, CC0-1.0 |

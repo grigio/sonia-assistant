@@ -7,7 +7,7 @@
  *    as a cancellation instead of a failure.
  *
  * The transport error escaping un-wrapped was half of a crash: the other half was the
- * unhandled rejection in `runResponse` (see `tests/ws-skills.test.ts`).
+ * unhandled rejection in `runResponse` (see `tests/e2e/ws-skills.test.ts`).
  */
 import { describe, expect, test } from "bun:test";
 import http from "node:http";
