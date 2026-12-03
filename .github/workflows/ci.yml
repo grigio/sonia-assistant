@@ -74,3 +74,122 @@ jobs:
 
       - name: Full suite
         run: bun run test:all
+
+  # Tag pushes publish a GitHub release with a source archive of exactly the tagged
+  # tree. `git archive` is used so generated files, models and local config never leak
+  # into it. This replaces the old GTK4-package job, which was removed along with the
+  # native client — without it, `git push --tags` only ran the test jobs above.
+  release:
+    name: GitHub release (source archive)
+    if: ${{ startsWith(github.ref, 'refs/tags/') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .tool-versions
+
+      - name: Verify the tag matches package.json
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          version="$(bun -p 'JSON.parse(await Bun.file("package.json").text()).version')"
+          if [ "$tag" != "v$version" ]; then
+            echo "::error::tag $tag does not match package.json version $version"
+            exit 1
+          fi
+
+      # Release notes = every commit in this tag's range, grouped by conventional-commit
+      # type. `git describe <tag>^` is the accurate previous-tag lookup, but it needs the
+      # objects behind the tag refs and the parent of the tagging commit, so retry after
+      # deepening the checkout if they are not there yet.
+      - name: Build the release notes from the commit messages
+        id: notes
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME}"
+
+          prev=""
+          for _ in 1 2 3; do
+            prev="$(git describe --tags --abbrev=0 "${tag}^" 2>/dev/null || true)"
+            [ -n "$prev" ] && break
+            prev="$(git tag --merged "${tag}^" 2>/dev/null | grep -vx "$tag" | sort -rV | head -n1 || true)"
+            [ -n "$prev" ] && break
+            if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
+              git fetch --quiet --unshallow --tags --force origin 2>/dev/null || true
+            else
+              git fetch --quiet --tags --force origin 2>/dev/null || true
+            fi
+          done
+
+          if [ -n "$prev" ]; then
+            range="${prev}..${tag}"
+            echo "Release notes: commits in ${range}"
+          else
+            range="${tag}"
+            echo "No previous tag found; using the commits reachable from ${tag}"
+          fi
+
+          # type: subject, split on the first colon only (scoped types like feat(ui): count)
+          commits() { git log --no-merges --pretty=format:'%s' "$range"; }
+          section() { commits | grep -E "^$1(\([^)]*\))?!?:" || true; }
+
+          breaking="$(commits | grep -E '^[a-z]+(\([^)]*\))?!:' || true)"
+          feats="$(section feat | grep -vE '^[a-z]+(\([^)]*\))?!:' || true)"
+          fixes="$(section fix | grep -vE '^[a-z]+(\([^)]*\))?!:' || true)"
+          perf="$(section perf | grep -vE '^[a-z]+(\([^)]*\))?!:' || true)"
+          docs="$(section docs | grep -vE '^[a-z]+(\([^)]*\))?!:' || true)"
+          chores="$(section chore | grep -vE '^[a-z]+(\([^)]*\))?!:' || true)"
+
+          emit() { # <heading> <body>
+            if [ -n "$2" ]; then
+              echo "### $1"
+              echo
+              echo "$2" | sed 's/^/- /'
+              echo
+            fi
+          }
+          other="$(commits | grep -vE '^(feat|fix|perf|docs|chore|refactor|test|style|build|ci)(\([^)]*\))?!?: ' || true)"
+
+          {
+            echo "## What's changed in \`${tag}\`"
+            echo
+            if [ -n "$prev" ]; then
+              echo "_All commits since [\`${prev}\`](../../compare/${prev}...${tag})._"
+            else
+              echo "_No earlier tag found; listing the commits reachable from this tag._"
+            fi
+            echo
+            emit "⚠️ Breaking changes" "$breaking"
+            emit "✨ Features" "$feats"
+            emit "🐛 Fixes" "$fixes"
+            emit "⚡ Performance" "$perf"
+            emit "📚 Docs" "$docs"
+            emit "🧹 Chores" "$chores"
+            emit "📦 Other changes" "$other"
+          } > release-notes.md
+
+          echo "--- release notes ---"
+          cat release-notes.md
+          echo "---------------------"
+
+      - name: Create the source archive
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME}"
+          version="${tag#v}"
+          archive="sonia-assistant-${version}-source.tar.gz"
+          git archive --format=tar.gz --prefix="sonia-assistant-${version}/" -o "$archive" "$tag"
+          ls -lh "$archive"
+
+      - name: Publish the release with its source archive
+        uses: softprops/action-gh-release@v3
+        with:
+          files: sonia-assistant-*-source.tar.gz
+          fail_on_unmatched_files: true
+          body_path: release-notes.md

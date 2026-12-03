@@ -81,7 +81,9 @@ git tag v0.3.0
 git push && git push --tags
 ```
 
-`tests/unit/version.test.ts` guards the version's shape.
+`tests/unit/version.test.ts` guards the version's shape. Pushing the tag also triggers
+the `release` job in `.github/workflows/ci.yml`, which publishes a GitHub release for
+that tag with a source archive of the tagged tree attached.
 
 ## Licensing
 
