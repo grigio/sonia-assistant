@@ -71,7 +71,7 @@ export class Harness extends Assistant {
     const enqueue = (text: string): void => {
       chain = chain
         .then(async () => {
-          while (this.resp !== null) await sleep(100);
+          await this.waitForIdle(); // no 100 ms poll: start the moment the previous turn ends
           this.startResponse(text, now());
         })
         .catch((e) => this.log(`[text] ${e instanceof Error ? e.message : String(e)}`));
@@ -86,7 +86,7 @@ export class Harness extends Assistant {
       enqueue(text);
     }
     await chain;
-    while (this.resp !== null) await sleep(200); // let the last answer finish
+    await this.waitForIdle(); // let the last answer finish
   }
 
   // ── per-frame logic (32 ms) ──

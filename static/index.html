@@ -672,14 +672,22 @@ function onRewound(ev) {
   for (const k in cards) if (!cards[k].isConnected) delete cards[k];
   for (const k in toolCards) if (!toolCards[k].isConnected) delete toolCards[k];
   if (botBubble && !botBubble.isConnected) botBubble = null;
-  if (thinkBlock && !thinkBlock.isConnected) thinkBlock = null;
+  if (thinkBlock && !thinkBlock.isConnected) resetReasoning();
   addEvent(tf("msg.rew.done", { n: dropped }));
 }
 
 // ── 💭 reasoning (thinking): one collapsed block per turn, streamed while it grows ──
 let thinkBlock = null;
+let thinkChars = 0;
+let thinkPeek = "";   // a bounded prefix: the collapsed line shows the beginning only
+function resetReasoning() {
+  thinkBlock = null;
+  thinkChars = 0;
+  thinkPeek = "";
+}
 function onReasoning(text) {
   if (!thinkBlock) {
+    resetReasoning();
     thinkBlock = document.createElement("details");
     thinkBlock.className = "think busy";
     thinkBlock.innerHTML =
@@ -689,11 +697,18 @@ function onReasoning(text) {
   } else {
     thinkBlock.classList.add("busy");
   }
+  // Append to one Text node and keep the count/peek incrementally. Rewriting textContent
+  // and re-reading it for the peek used to re-parse the whole reasoning on every token —
+  // hundreds of times per answer, while TTS was already playing.
   const body = thinkBlock.querySelector(".body");
-  body.textContent += text;
-  const full = body.textContent;
-  thinkBlock.querySelector(".cnt").textContent = tf("think.chars", { n: full.length });
-  thinkBlock.querySelector(".peek").textContent = full.replace(/\s+/g, " ").trim().slice(0, 160);
+  const last = body.lastChild;
+  if (last && last.nodeType === Node.TEXT_NODE) last.nodeValue += text;
+  else body.appendChild(document.createTextNode(text));
+  thinkChars += text.length;
+  thinkPeek = (thinkPeek + text).slice(0, 1024);
+  thinkBlock.querySelector(".cnt").textContent = tf("think.chars", { n: thinkChars });
+  thinkBlock.querySelector(".peek").textContent =
+    thinkPeek.replace(/\s+/g, " ").trim().slice(0, 160);
   // follow the tail only when the reader is already at the bottom (never yank the view)
   const m = $("log");
   if (m.scrollHeight - m.scrollTop - m.clientHeight < 120) m.scrollTop = m.scrollHeight;
@@ -1211,7 +1226,7 @@ function connect() {
       case "config_changed": if (typeof ev.thinking === "boolean") $("thinkChk").checked = ev.thinking; break;
       case "state": setState(ev.state); break;
       case "partial": $("partial").textContent = ev.text ? "🎤 " + ev.text : ""; break;
-      case "user": $("partial").textContent = ""; botBubble = null; thinkBlock = null;
+      case "user": $("partial").textContent = ""; botBubble = null; resetReasoning();
         addMsg("user", ev.text, ev.info, ev.id); break;
       case "reasoning": onReasoning(ev.text); break;      // 💭 collapsed block above the answer
       case "assistant": onReasoningDone(); botAppend(ev.text); break;
@@ -1267,7 +1282,7 @@ function clearChat() {
   for (const k in cards) delete cards[k];       // incl. lastReq: no stale card can be reused
   for (const k in toolCards) delete toolCards[k];
   botBubble = null;
-  thinkBlock = null;
+  resetReasoning();
   $("partial").textContent = "";
 }
 // event types that are chat content: while waiting for the server's chat_reset ack these

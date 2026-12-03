@@ -202,6 +202,8 @@ export class Assistant {
   private lastPromptTokens = 0;
   utt: Utterance | null = null;
   resp: Response | null = null;
+  /** Woken when the active response ends, so callers need not poll `resp` on a timer. */
+  private readonly idleWaiters: (() => void)[] = [];
   gen = 0;
   speechRunMs = 0;
   preroll: Uint8Array[] = [];
@@ -400,7 +402,12 @@ export class Assistant {
       `🧩 skills ${skills.dir}: ` +
         `${skillRows.filter((s) => s.active).length}/${skillRows.length} active`,
     );
-    this.vad = this.mic ? await new SileroVAD(this.cfg.vadModel).ready : null;
+    // The ONNX session is independent of the network warmups below. Start it now and
+    // collect it with them: cold start costs the slowest leg, not the sum of all of them.
+    const vadReady: Promise<SileroVAD | null> = this.mic
+      ? new SileroVAD(this.cfg.vadModel).ready
+      : Promise.resolve(null);
+    void vadReady.catch(() => {}); // a failure during llm.check() must not surface as unhandled
 
     const ids = await this.llm.check();
     this.models = ids;
@@ -423,7 +430,8 @@ export class Assistant {
       this.log(`⚖ judge ${this.llm.judgeBase}  model=${this.llm.judgeModel}`);
     }
 
-    const [rate] = await Promise.all([
+    const [vad, rate] = await Promise.all([
+      vadReady,
       this.tts.detectRate(),
       this.llm.warmup(this.systemPrompt),
       this.warmupAsr(),
@@ -434,6 +442,7 @@ export class Assistant {
         .warmupJudge(this.decisionPrompt)
         .catch((e) => this.log(`⚠ judge warmup failed: ${e instanceof Error ? e.message : e}`)),
     ]);
+    this.vad = vad;
     this.log(`TTS  ${this.cfg.ttsUrl}  voice=${this.cfg.ttsVoice}  ${rate} Hz`);
     this.log(
       `ASR  ${this.cfg.asrUrl}  turn=${this.cfg.turnUrl}  decision=${this.cfg.decisionMode}`,
@@ -466,6 +475,7 @@ export class Assistant {
     this.stopped = true;
     this.stopHealthPoll();
     this.resp?.controller.abort();
+    this.clearResponse(); // release typed-turn waiters on shutdown too
     this.utt?.asr.abort();
     for (const ctl of [...this.bg.keys()]) ctl.abort();
     await Promise.allSettled([...this.bg.values()]);
@@ -1245,7 +1255,7 @@ export class Assistant {
         if (resp.controller.signal.aborted) return; // cancelled (or 🧹): no stale warning line
         this.log(`[response] ${String(err)}`);
         this.emit({ type: "event", text: `⚠ ${err}` });
-        if (this.resp === resp) this.resp = null;
+        if (this.resp === resp) this.clearResponse();
         // …and re-derive the state: without this the orb stayed on thinking/speaking for
         // a turn that is already over (nothing else refreshes once `resp` is gone)
         this.refreshState();
@@ -1643,9 +1653,22 @@ export class Assistant {
     if (r?.generationDone && !this.player.paused) this.finishResponse(r);
   }
 
+  /** Single exit for the active response: everyone waiting for an idle turn wakes here. */
+  protected clearResponse(): void {
+    this.resp = null;
+    const waiters = this.idleWaiters.splice(0);
+    for (const wake of waiters) wake();
+  }
+
+  /** Resolves as soon as no answer is in flight (typed input queues on this). */
+  async waitForIdle(): Promise<void> {
+    if (this.resp === null) return;
+    await new Promise<void>((resolve) => this.idleWaiters.push(resolve));
+  }
+
   finishResponse(resp: Response): void {
     if (this.resp === resp) {
-      this.resp = null;
+      this.clearResponse();
       this.refreshState();
     }
   }
@@ -1653,7 +1676,7 @@ export class Assistant {
   cancelResponse(interrupted: boolean, dropUser = false): void {
     const resp = this.resp;
     if (resp === null) return;
-    this.resp = null;
+    this.clearResponse();
     resp.controller.abort();
     this.player.flush();
     this.emit({ type: "assistant_cancel" });
